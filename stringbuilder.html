@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<title>StringBuilder</title>
+	<link rel="stylesheet" href="style.css" type="text/css" />
+	<!--script type="text/javascript" src="http://static.iiidefix.info/tools/jquery/jquery.js"></script-->
+	<script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/jquery/2.2.0/jquery.min.js"></script>
+	<script type="text/javascript" src="script.js"></script>
+</head>
+<body>
+	<h1>StringBuilder</h1>
+	<div class="row">
+		<div class="col50">
+			Raw:
+			<span style="float: right">
+				<button class="load">load</button>
+				<button class="save">save</button>
+			</span>
+			<textarea id="raw" title="Raw"></textarea>
+		</div>
+		<div class="col50">
+			<p>Global vars:
+				<button class="addGlobalVar">add</button>
+				<select id="globalVarList" class="globalVarList"><option>name</option></select>
+				<button class="renGlobalVar">ren</button>
+				<button class="delGlobalVar">del</button>
+			</p>
+			<div id="globalVars">
+				<div contentEditable="true" data-name="name">Series</div>
+			</div>
+		</div>
+	</div>
+	<div class="row">
+		<p class="col50">Column:
+			<select id="headersList" class="headersList"></select>
+			<button class="addColumn" data-loc="before">newBefore</button>
+			<button class="addColumn" data-loc="after">newAfter</button>
+			<button class="delColumn">del</button>
+			<button class="toRaw">toRaw &uarr;</button>
+			<button class="fromRaw">fromRaw &darr;</button>
+		</p>
+		<p class="col50">Row:
+			<select id="rowList" class="rowList"></select>
+			<button class="addRow b" data-loc="before">newBefore</button>
+			<button class="addRow a" data-loc="after">newAfter</button>
+			<button class="delRow">del</button>
+		</p>
+	</div>
+	<div class="table">
+		<table>
+			<thead>
+				<tr class="label">
+					<th contentEditable="true">season</th>
+					<th contentEditable="true">episode</th>
+					<th contentEditable="true">name</th>
+					<th contentEditable="true">ext</th>
+					<th contentEditable="true">filename</th>
+				</tr>
+				<tr class="formula">
+					<td><input type="checkbox"/><i contentEditable="false">%ceil(%calc(@!"/3"))</i></td>
+					<td><input type="checkbox"/><i contentEditable="false">%calc("("@!"-1)%3+1")</i></td>
+					<td><input type="checkbox"/><i contentEditable="false">%repeat(%abc(@!);#30)</i></td>
+					<td><input type="checkbox"/><i contentEditable="false">".mkv"</i></td>
+					<td><input type="checkbox" checked="true"/><i contentEditable="true">"\""$name" - "@season"x"%pad(@episode;#2)" - "@name@ext"\""</i></td>
+				</tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td contentEditable="true">1</td>
+					<td contentEditable="true">1</td>
+					<td contentEditable="true">a</td>
+					<td contentEditable="true">.mkv</td>
+					<td contentEditable="false">"Series - 1x01 - a.mkv"</td>
+				</tr>
+				<tr>
+					<td contentEditable="true">1</td>
+					<td contentEditable="true">2</td>
+					<td contentEditable="true">b</td>
+					<td contentEditable="true">.mp4</td>
+					<td contentEditable="false">"Series - 1x02 - b.mp4"</td>
+				</tr>
+				<tr>
+					<td contentEditable="true">2</td>
+					<td contentEditable="true">1</td>
+					<td contentEditable="true">c</td>
+					<td contentEditable="true">.avi</td>
+					<td contentEditable="false">"Series - 2x01 - c.avi"</td>
+				<tr>
+					<td contentEditable="true">2</td>
+					<td contentEditable="true">2</td>
+					<td contentEditable="true">d</td>
+					<td contentEditable="true">.ts</td>
+					<td contentEditable="false">"Series - 2x02 - d.ts"</td>
+				</tr>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+	<div id="documentation">
+		<h1>Documentation</h1>
+		<h2>Strings</h2>
+		<p>Strings are enclosed in <code>"</code>.
+		Inside strings no variables or functions are parsed.
+		Quotes are escaped with <code>\"</code>.</p>
+
+		<h2>Numbers</h2>
+		<p>Numbers have to be started with <code>#</code>. Example <code>#42</code>, <code>#-3.14</code>.</p>
+
+		<h2>Variables</h2>
+		<p>Variables and column names can't contain spaces to be used in functions.</p>
+		<dl>
+			<dt>Global</dt>
+			<dd><code>$name</code>: variable name prefixed with <code>$</code></dd>
+
+			<dt>Columns</dt>
+			<dd><code>@name</code>: column name prefixed with <code>@</code>, only columns to the left are available</dd>
+
+			<dt>Special</dt>
+			<dd><code>@!</code>: number of current line</dd>
+		</dl>
+
+		<h2>Functions</h2>
+		<p>Functions are initiated by a leading <code>%</code>.
+		Parameters are enclosed in <code>(</code> and <code>)</code> and separated by <code>;</code>.</p>
+		<dl>
+			<dt class="f"><code>%abc(n)</code></dt>
+			<dd class="d">Converts a number to a lowercase letter.</dd>
+			<dd class="p"><code>n</code>: number to convert</dd>
+
+			<dt class="f"><code>%casel(s)</code></dt>
+			<dd class="d">Converts a string to lowercae.</dd>
+			<dd class="p"><code>s</code>: string to convert</dd>
+
+			<dt class="f"><code>%caseu(s)</code></dt>
+			<dd class="d">Converts a string to uppercase.</dd>
+			<dd class="p"><code>s</code>: string to convert</dd>
+
+			<dt class="f"><code>%repeat(s;n)</code></dt>
+			<dd class="d">Repeats a string multiple times.</dd>
+			<dd class="p"><code>s</code>: string to repeat</dd>
+			<dd class="p"><code>n</code>: number how often to repeat</dd>
+
+			<dt class="f"><code>%replace(s;f;r)</code></dt>
+			<dd class="d">Substitudes needle with replacement in a heystack.</dd>
+			<dd class="p"><code>s</code>: heystack</dd>
+			<dd class="p"><code>f</code>: needle</dd>
+			<dd class="p"><code>r</code>: replacement</dd>
+
+			<dt class="f"><code>%slice(s;b;e)</code></dt>
+			<dd class="d">Cuts a substring out of a string.</dd>
+			<dd class="p"><code>s</code>: input string</dd>
+			<dd class="p"><code>b</code>: start, negative number counts from the end</dd>
+			<dd class="p"><code>e</code>: optional end</dd>
+
+			<dt class="f"><code>%split(s;b;n)</code></dt>
+			<dd class="d">Seperates a strint into segments and returns one of them.</dd>
+			<dd class="p"><code>s</code>: input string</dd>
+			<dd class="p"><code>b</code>: boundary</dd>
+			<dd class="p"><code>n</code>: number of segment to return</dd>
+
+			<dt class="f"><code>%calc(s)</code></dt>
+			<dd class="d">Does calculations.</dd>
+			<dd class="p"><code>s</code>: input string</dd>
+
+			<dt class="f"><code>%ceil(n)</code></dt>
+			<dd class="d">Rounds a number to the next higher integer.</dd>
+			<dd class="p"><code>s</code>: number to round</dd>
+
+			<dt class="f"><code>%floor(n)</code></dt>
+			<dd class="d">Rounds a number to the next lower integer.</dd>
+			<dd class="p"><code>s</code>: number to round</dd>
+
+			<dt class="f"><code>%round(n)</code></dt>
+			<dd class="d">Rounds a number to the next closest integer.</dd>
+			<dd class="p"><code>s</code>: number to round</dd>
+
+			<dt class="f"><code>%pad(n;l)</code></dt>
+			<dd class="d">Adds leading zeros to a number to reache a certain length.</dd>
+			<dd class="p"><code>s</code>: number to pad</dd>
+			<dd class="p"><code>l</code>: desired length</dd>
+		</dl>
+
+		<h2>Concatination</h2>
+		<p>Concatination is done by adding everything togehter without any glue.</p>
+
+		<h2>Example</h2>
+		<p><code>"\""$name" - "@season"x"%pad(@episode;#2)" - "@name@ext"\""</code></p>
+	</div>
+</body>
+</html>

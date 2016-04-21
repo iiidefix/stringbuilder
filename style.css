@@ -1,0 +1,147 @@
+body {
+	margin: 10px auto;
+	padding: 0 5px
+}
+textarea {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 200px;
+	font-family: monospace;
+	resize: vertical;
+}
+div[data-name] {
+	position: relative;
+	margin-top: 1.5em;
+}
+div[data-name]:before {
+	content: attr(data-name) ":";
+	position: absolute;
+	top: -1.2em;
+}
+.table {
+	overflow: auto;
+	position: relative;
+}
+table {
+	counter-reset: line-number;
+	margin-left: 40px;
+	font-family: monospace;
+}
+th, td {
+	border: 1px solid #eee;
+	border-radius: 3px;
+	padding: 1px 3px;
+}
+thead td {
+	white-space: nowrap;
+}
+tbody td {
+	white-space: pre;
+}
+tbody td:first-child:before {
+	content: counter(line-number) ".";
+	counter-increment: line-number;
+	display: inline-block;
+	position: absolute;
+	width: 30px;
+	margin-top: -2px;
+	margin-left: -44px;
+	border: 1px solid #eee;
+	padding: 1px 3px;
+	background-color: white;
+	text-align: right;
+	border-radius: 3px;
+}
+tr.sel td {
+	-border-color: rgba(255,0,0,0.5);
+}
+tr.sel td[contenteditable=true] {
+	-border-color: rgba(255,0,0,1.0);
+}
+tr.sel td:first-child:before {
+	-background-image: repeating-linear-gradient(
+		-45deg,
+		rgba(255, 0, 0, 0.2),
+		rgba(255, 0, 0, 0.2) 10px,
+		rgba(255, 0, 0, 0.0) 10px,
+		rgba(255, 0, 0, 0.0) 20px
+	)
+}
+div[contenteditable=true],
+ th[contenteditable=true], 
+ td[contenteditable=true],
+  i[contenteditable=true] {
+	border: 1px dashed #aaa;
+	border-radius: 0.3em;
+	padding: 1px 3px;
+	background-color: #eee;
+	font-family: monospace;
+}
+div[contenteditable=true]:focus,
+ th[contenteditable=true]:focus,
+ td[contenteditable=true]:focus,
+  i[contenteditable=true]:focus {
+	outline: 0;
+	border: 1px solid #000;
+	background-color: #aaa;
+}
+i[contenteditable=true] {
+	display: inline-block;
+}
+i[contenteditable=false] {
+	display: none;
+}
+
+
+#documentation {
+	margin-top: 50px;
+	border-top: 2px solid #eee;
+	padding-top: 30px;
+}
+#documentation > h1 {
+	margin-top: 0;
+}
+dl dt {
+	font-weight: bold;
+}
+dl dt:after {
+	content: ":";
+}
+dl dd.d:before {
+	-content: "- ";
+}
+dl dd.p:before {
+	content: "- ";
+}
+dl dd + dt {
+	margin-top: 20px;
+}
+code {
+	border: 1px solid #eee;
+	border-radius: 3px;
+	padding: 0 3px 1px;
+}
+
+
+@media (min-width: 750px) {
+	.row {
+		display: -ms-flex;
+		display: -webkit-flex;
+		display: flex;
+	}
+	.row .col50 {
+		width: 50%;
+		min-width: 300px;
+	}
+	.row .col50:first-child {
+		margin-right: 20px;
+	}
+	.row .col50 > :first-child {
+		margin-top: 0;
+	}
+	#documentation {
+		-moz-column-count: 2;
+		-webkit-column-count: 2;
+		column-count: 2;
+	}
+}
