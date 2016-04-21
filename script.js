@@ -17,7 +17,7 @@ $(function() {
 		f_slice:   function(s, b, e) { return s.slice(b, e); },
 		f_split:   function(s, t, i) { var a = s.split(t); return a[((i < 0) ? a.length : 0) + parseInt(i)]; },
 
-		f_calc:    function(s)       { return eval("(" + s.replace(/[^0-9+\-*\/%()]/, '') + ")"); },
+		f_calc:    function(s)       { return eval("(" + s.replace(/[^0-9+\-*\/%()]/g, '') + ")"); },
 		f_ceil:    function(x)       { return Math.ceil(x); },
 		f_floor:   function(x)       { return Math.floor(x); },
 		f_round:   function(x)       { return Math.round(x); },
