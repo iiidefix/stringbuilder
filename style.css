@@ -98,9 +98,21 @@ i[contenteditable=false] {
 	border-top: 2px solid #eee;
 	padding-top: 30px;
 }
-#documentation > h1 {
+#documentation h1 {
 	margin-top: 0;
+	margin-bottom: 1em;;
 }
+#documentation a {
+	font-size: 1rem;
+}
+#documentation:target a {
+	display: none;
+}
+#documentation:not(:target) h2,
+ #documentation:not(:target) p,
+ #documentation:not(:target) dl {
+	 display: none;
+ }
 dl dt {
 	font-weight: bold;
 }
