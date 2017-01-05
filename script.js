@@ -3,7 +3,6 @@ $(function() {
 
 	window.iiidefix = window.iiidefix || {};
 	window.iiidefix.stringbuilder = window.iiidefix.stringbuilder || {};
-	window.iiidefix.stringbuilder.debug = false;
 
 	var headers = [], formulaE = [];
 	var formulaFunctions = {
@@ -12,7 +11,7 @@ $(function() {
 		f_abc:     function(n)       { return ((parseInt(n) - 1) % 26 + 10).toString(36); },
 		f_casel:   function(s)       { return s.toLowerCase(); },
 		f_caseu:   function(s)       { return s.toUpperCase(); },
-		f_repeat:  function(v, t)    { return (new Array( parseInt(t) + 1 )).join( v ); },
+		f_repeat:  function(v, t)    { return (new Array(parseInt(t) + 1)).join(v); },
 		f_replace: function(t, o, n) { return t.split(o).join(n); },
 		f_slice:   function(s, b, e) { return s.slice(b, e); },
 		f_split:   function(s, t, i) { var a = s.split(t); return a[((i < 0) ? a.length : 0) + parseInt(i)]; },
@@ -184,7 +183,7 @@ $(function() {
 		});
 
 		refreshTable();
-	}).on('click', '.save', function() {
+	}).on('click', '.save', function(e) {
 		var o = { g: [], c: [] };
 		$.each($('#globalVars [data-name]').toArray(), function() {
 			var $this = $(this);
@@ -194,7 +193,7 @@ $(function() {
 			});
 		});
 
-		$.each($('table thead tr.label th').toArray(), function(i, e) {
+		$.each($('table thead tr.label th').toArray(), function(i) {
 			var e = $('table thead tr.formula td:eq('+i+') [type="checkbox"]')[0].checked;
 			o.c.push({
 				n: $(this).text().trim(),
@@ -206,8 +205,7 @@ $(function() {
 			});
 		});
 
-
-		$('#raw').val(JSON.stringify(o));
+		$('#raw').val(JSON.stringify(o, undefined, ((e.shiftKey)?2:undefined)));
 	}).on('click', '.load', function() {
 		var o = { g: [], c: [] }, r = 1;
 		try {
@@ -307,7 +305,6 @@ $(function() {
 	}
 	window.iiidefix.stringbuilder.refreshTable = refreshTable;
 
-	window.iiidefix.stringbuilder.parseFormularDebug = window.iiidefix.stringbuilder.debug;
 	function parseFormular(formula, sec) {
 		var form = formula + String.fromCharCode(0);
 		var t = [], state = 0, value = "", argum = "", argnl = 0;
@@ -416,8 +413,6 @@ $(function() {
 		}
 		func += '"';
 		func = func.replace(/^""\+/, '').replace(',""+', ',').replace('+""', '');//remove ""+ / +""
-		if (window.iiidefix.stringbuilder.parseFormularDebug) console.log(t);
-		if (window.iiidefix.stringbuilder.parseFormularDebug) console.log(func);
 		return func;
 	}
 	window.iiidefix.stringbuilder.parseFormular = parseFormular;
