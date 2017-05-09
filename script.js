@@ -197,7 +197,7 @@ $(function() {
 			var e = $('table thead tr.formula td:eq('+i+') [type="checkbox"]')[0].checked;
 			o.c.push({
 				n: $(this).text().trim(),
-				e: e,
+				e: (e) ? 1 : 0,
 				f: $('table thead tr.formula td:eq('+i+') i').text().trim(),
 				r: (e) ? [] : $.map($('table tbody tr').toArray(), function(e) {
 					return $('td:eq('+i+')', e).text().trim();
