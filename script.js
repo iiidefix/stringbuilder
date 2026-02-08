@@ -39,9 +39,9 @@ $(function() {
 		window.setTimeout(function() { $('.headersList').val(t).change(); }, 1);
 	}).on('click', 'input[type="checkbox"]', function() {
 		var $n = $(this).next();
-		$n.attr('contenteditable', this.checked);
+		$n.attr('contenteditable', this.checked?"plaintext-only":"false");
 		var i = $('table thead tr.formula td [type="checkbox"]').index(this) + 1;
-		$('table tbody tr td:nth-child('+i+')').attr('contenteditable', !this.checked);
+		$('table tbody tr td:nth-child('+i+')').attr('contenteditable', (!this.checked)?"plaintext-only":"false");
 		$n.focus();
 
 		refreshTable();
@@ -60,8 +60,15 @@ $(function() {
 		 $('.headersList').val(headers[i]).change();
 	});
 
-	$('body').on('focus', '[contenteditable]', function() {
-		window.setTimeout(function() { document.execCommand('selectAll',false,null); }, 1);
+	$('body').on('focus', '[contenteditable]', function(e) {
+		// window.setTimeout(function() { document.execCommand('selectAll',false,null); }, 1);
+		const editableElement = e.originalTarget;
+        const range = document.createRange();
+        range.selectNodeContents(editableElement);
+
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
 	}).on('blur', '[contenteditable]', function() {
 		var t = $(this).text().trim();
 		$(this).text(t);
@@ -72,7 +79,7 @@ $(function() {
 	}).on('click', '.addGlobalVar', function() {
 		var x = prompt('variable name');
 		if (!x) return;
-		$('<div></div>').attr('contenteditable', true).attr('data-name', x).appendTo('#globalVars').focus();
+		$('<div></div>').attr('contenteditable', "plaintext-only").attr('data-name', x).appendTo('#globalVars').focus();
 
 		updateSelects();
 		refreshTable();
@@ -93,16 +100,16 @@ $(function() {
 		var n = headers.indexOf($('#headersList').val()), p = $(this).data('loc');
 		$('table thead tr.label th:eq('+n+')')[p](
 			$('<th></th>')
-			.attr('contenteditable', true)
+			.attr('contenteditable', "plaintext-only")
 			.text('new')
 		);
 		$('table thead tr.formula td:eq('+n+')')[p](
 			$('<td></td>')
 			.append($('<input />').attr('type', 'checkbox'))
-			.append($('<i></i>').attr('contenteditable', false))
+			.append($('<i></i>').attr('contenteditable', "false"))
 		);
 		$('table tbody tr').each(function() {
-			$('td:eq('+n+')', this)[p]($('<td></td>').attr('contenteditable', true));
+			$('td:eq('+n+')', this)[p]($('<td></td>').attr('contenteditable', "plaintext-only"));
 		});
 		n += (p == 'after') ? 1 : 0;
 
@@ -129,7 +136,7 @@ $(function() {
 		var $tr = $('<tr></tr>');
 
 		for (var i = 0; i < formulaE.length; i++) {
-			var x = $('<td></td>').attr('contenteditable', !formulaE[i]);
+			var x = $('<td></td>').attr('contenteditable', (!formulaE[i])?"plaintext-only":"false");
 			$tr.append(x);
 		}
 
@@ -149,12 +156,12 @@ $(function() {
 		updateSelects();
 		refreshTable();
 		window.setTimeout(function() { $('.rowList').val(i).change(); }, 1);
-	}).on('click', '.toRaw', function() {
+	}).on('click', '.toRaw', function(e) {
 		var n = headers.indexOf($('#headersList').val()), t = "";
 		$('table tbody tr').each(function() {
 			t += $('td:eq('+n+')', this).text() + "\n";
 		});
-		$('#raw').val(t.trim());
+		$('#raw').val(t.trim()+((e.shiftKey)?"\n":""));
 	}).on('click', '.fromRaw', function() {
 		var n = headers.indexOf($('#headersList').val());
 		var lines = $('#raw').val().trim().split("\n");
@@ -164,7 +171,7 @@ $(function() {
 		var $tr = $('<tr></tr>');
 		if (lines.length > $('tbody tr').length) {
 			for (var i = 0; i < formulaE.length; i++) {
-				var x = $('<td></td>').attr('contenteditable', !formulaE[i]);
+				var x = $('<td></td>').attr('contenteditable', (!formulaE[i])?"plaintext-only":"false");
 				$tr.append(x);
 			}
 		}
@@ -194,12 +201,12 @@ $(function() {
 		});
 
 		$.each($('table thead tr.label th').toArray(), function(i) {
-			var e = $('table thead tr.formula td:eq('+i+') [type="checkbox"]')[0].checked;
+			var c = $('table thead tr.formula td:eq('+i+') [type="checkbox"]')[0].checked;
 			o.c.push({
 				n: $(this).text().trim(),
-				e: (e) ? 1 : 0,
+				c: (c) ? 1 : 0,
 				f: $('table thead tr.formula td:eq('+i+') i').text().trim(),
-				r: (e) ? [] : $.map($('table tbody tr').toArray(), function(e) {
+				r: (c) ? [] : $.map($('table tbody tr').toArray(), function(e) {
 					return $('td:eq('+i+')', e).text().trim();
 				})
 			});
@@ -217,23 +224,23 @@ $(function() {
 		}
 
 		$('#globalVars').empty().append($.map(o.g, function (e) {
-			return $('<div></div>').attr('contenteditable', true).attr('data-name', e.n).text(e.v);
+			return $('<div></div>').attr('contenteditable', "plaintext-only").attr('data-name', e.n).text(e.v);
 		}));
 
 		$('table thead tr.label, table thead tr.formula').empty();
 		$.each(o.c, function (i, e) {
 			$('table thead tr.label').append(
 				$('<th></th>')
-				.attr('contenteditable', true)
+				.attr('contenteditable', "plaintext-only")
 				.text(e.n)
 			);
 			var x;
 			$('table thead tr.formula').append(
 				$('<td></td>')
 				.append(x = $('<input />').attr('type', 'checkbox'))
-				.append($('<i></i>').attr('contenteditable', false).text(e.f))
+				.append($('<i></i>').attr('contenteditable', "false").text(e.f))
 			);
-			if (e.e) x.click();
+			if (e.c) x.click();
 			r = (e.r.length > r) ? e.r.length : r;
 		});
 
@@ -242,7 +249,7 @@ $(function() {
 			$('table tbody').append(
 				$('<tr></tr>').append(
 					$.map(o.c, function (e) {
-						return $('<td></td>').attr('contenteditable', !e.e).text(e.r[i]);
+						return $('<td></td>').attr('contenteditable', (!e.e)?"plaintext-only":"false").text(e.r[i]);
 					})
 				)
 			);
@@ -252,9 +259,15 @@ $(function() {
 
 		updateSelects();
 		refreshTable();
+	}).on('click', '.copy', function() {
+		navigator.clipboard.writeText($('#raw').val());
+	}).on('click', '.paste', function() {
+		navigator.clipboard.readText().then(text => $('#raw').val(text));
 	});
 
 	$('table thead tr th:last-child').blur();
+
+	if (location.protocol != "https:") $(".copy, .paste").hide();
 
 
 	function updateSelects() {

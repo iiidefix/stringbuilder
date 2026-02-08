@@ -13,6 +13,9 @@
 		<div class="col50">
 			Raw:
 			<span style="float: right">
+				<button class="copy">copy</button>
+				<button class="paste">paste</button>
+				&nbsp;
 				<button class="load">load &darr;</button>
 				<button class="save">save &uarr;</button>
 			</span>
@@ -21,7 +24,7 @@
   "c": [
     {
       "n": "a",
-      "e": 1,
+      "c": 1,
       "f": "@!",
       "r": []
     }
@@ -36,7 +39,7 @@
 				<button class="delGlobalVar">del</button>
 			</p>
 			<div id="globalVars">
-				<div contentEditable="true" data-name="name">Series</div>
+				<div contentEditable="plaintext-only" data-name="name">Series</div>
 			</div>
 		</div>
 	</div>
@@ -60,46 +63,46 @@
 		<table>
 			<thead>
 				<tr class="label">
-					<th contentEditable="true">season</th>
-					<th contentEditable="true">episode</th>
-					<th contentEditable="true">name</th>
-					<th contentEditable="true">ext</th>
-					<th contentEditable="true">filename</th>
+					<th contentEditable="plaintext-only">season</th>
+					<th contentEditable="plaintext-only">episode</th>
+					<th contentEditable="plaintext-only">name</th>
+					<th contentEditable="plaintext-only">ext</th>
+					<th contentEditable="plaintext-only">filename</th>
 				</tr>
 				<tr class="formula">
 					<td><input type="checkbox"/><i contentEditable="false">%ceil(%calc(@!"/3"))</i></td>
 					<td><input type="checkbox"/><i contentEditable="false">%calc("("@!"-1)%3+1")</i></td>
 					<td><input type="checkbox"/><i contentEditable="false">%repeat(%abc(@!);#30)</i></td>
 					<td><input type="checkbox"/><i contentEditable="false">".mkv"</i></td>
-					<td><input type="checkbox" checked="true"/><i contentEditable="true">"\""$name" - "@season"x"%pad(@episode;#2)" - "@name@ext"\""</i></td>
+					<td><input type="checkbox" checked="true"/><i contentEditable="plaintext-only">"\""$name" - "@season"x"%pad(@episode;#2)" - "@name@ext"\""</i></td>
 				</tr>
 			</thead>
 			<tbody>
 				<tr>
-					<td contentEditable="true">1</td>
-					<td contentEditable="true">1</td>
-					<td contentEditable="true">a</td>
-					<td contentEditable="true">.mkv</td>
+					<td contentEditable="plaintext-only">1</td>
+					<td contentEditable="plaintext-only">1</td>
+					<td contentEditable="plaintext-only">a</td>
+					<td contentEditable="plaintext-only">.mkv</td>
 					<td contentEditable="false">"Series - 1x01 - a.mkv"</td>
 				</tr>
 				<tr>
-					<td contentEditable="true">1</td>
-					<td contentEditable="true">2</td>
-					<td contentEditable="true">b</td>
-					<td contentEditable="true">.mp4</td>
+					<td contentEditable="plaintext-only">1</td>
+					<td contentEditable="plaintext-only">2</td>
+					<td contentEditable="plaintext-only">b</td>
+					<td contentEditable="plaintext-only">.mp4</td>
 					<td contentEditable="false">"Series - 1x02 - b.mp4"</td>
 				</tr>
 				<tr>
-					<td contentEditable="true">2</td>
-					<td contentEditable="true">1</td>
-					<td contentEditable="true">c</td>
-					<td contentEditable="true">.avi</td>
+					<td contentEditable="plaintext-only">2</td>
+					<td contentEditable="plaintext-only">1</td>
+					<td contentEditable="plaintext-only">c</td>
+					<td contentEditable="plaintext-only">.avi</td>
 					<td contentEditable="false">"Series - 2x01 - c.avi"</td>
 				<tr>
-					<td contentEditable="true">2</td>
-					<td contentEditable="true">2</td>
-					<td contentEditable="true">d</td>
-					<td contentEditable="true">.ts</td>
+					<td contentEditable="plaintext-only">2</td>
+					<td contentEditable="plaintext-only">2</td>
+					<td contentEditable="plaintext-only">d</td>
+					<td contentEditable="plaintext-only">.ts</td>
 					<td contentEditable="false">"Series - 2x02 - d.ts"</td>
 				</tr>
 				</tr>
@@ -108,6 +111,19 @@
 	</div>
 	<div id="documentation">
 		<h1>Documentation <a href="#documentation">show</a></h1>
+
+		<h2>Special Buttons</h2>
+		<dl>
+			<dt><code>load &darr;</code> &amp; <code>save &uarr;</code></dt>
+			<dd>loads or saves current table from or to Raw text field.</dd>
+			<dd>Hold shift while clicking <code>save &uarr;</code> to prettify.</dd>
+		</dl>
+		<dl>
+			<dt><code>toRaw &uarr;</code> &amp; <code>fromRaw &darr;</code></dt>
+			<dd>exports or fills current column to or from Raw text fiels.</dd>
+			<dd>Hold shift while clicking <code>toRaw &uarr;</code> to add tailing newline.</dd>
+		</dl>
+
 
 		<h2>Strings</h2>
 		<p>Strings are enclosed in <code>"</code>.
@@ -193,7 +209,7 @@
 
 		<h2>Concatination</h2>
 		<p>Concatination is done by adding everything togehter without any glue.</p>
-		
+
 		<h2>Example</h2>
 		<p><code>"\""$name" - "@season"x"%pad(@episode;#2)" - "@name@ext"\""</code></p>
 	</div>

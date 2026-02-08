@@ -55,7 +55,7 @@ tbody td:first-child:before {
 tr.sel td {
 	-border-color: rgba(255,0,0,0.5);
 }
-tr.sel td[contenteditable=true] {
+tr.sel td[contenteditable=plaintext-only] {
 	-border-color: rgba(255,0,0,1.0);
 }
 tr.sel td:first-child:before {
@@ -67,25 +67,25 @@ tr.sel td:first-child:before {
 		rgba(255, 0, 0, 0.0) 20px
 	)
 }
-div[contenteditable=true],
- th[contenteditable=true], 
- td[contenteditable=true],
-  i[contenteditable=true] {
+div[contenteditable=plaintext-only],
+ th[contenteditable=plaintext-only],
+ td[contenteditable=plaintext-only],
+  i[contenteditable=plaintext-only] {
 	border: 1px dashed #aaa;
 	border-radius: 0.3em;
 	padding: 1px 3px;
 	background-color: #eee;
 	font-family: monospace;
 }
-div[contenteditable=true]:focus,
- th[contenteditable=true]:focus,
- td[contenteditable=true]:focus,
-  i[contenteditable=true]:focus {
+div[contenteditable=plaintext-only]:focus,
+ th[contenteditable=plaintext-only]:focus,
+ td[contenteditable=plaintext-only]:focus,
+  i[contenteditable=plaintext-only]:focus {
 	outline: 0;
 	border: 1px solid #000;
 	background-color: #aaa;
 }
-i[contenteditable=true] {
+i[contenteditable=plaintext-only] {
 	display: inline-block;
 }
 i[contenteditable=false] {
