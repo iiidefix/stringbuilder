@@ -46,8 +46,7 @@ document.addEventListener('DOMContentLoaded', function() {
 		});
 		return root;
 	}
-	function setVal(sel, v) {
-		var el = document.querySelector(sel);
+	function setVal(el, v) {
 		el.value = (v == null) ? "" : v;
 		el.dispatchEvent(new Event('change', { bubbles: true }));
 	}
@@ -73,40 +72,48 @@ document.addEventListener('DOMContentLoaded', function() {
 		return tr;
 	}
 
-	var thead = document.querySelector('table thead');
+	var thead = document.querySelector('table thead'),
+		tbody = document.querySelector('table tbody'),
+		rows = tbody.rows,                                    // live list
+		labels = thead.querySelector('tr.label').cells,       // live list
+		formulaCells = thead.querySelector('tr.formula').cells, // live list
+		raw = document.querySelector('#raw'),
+		globalVars = document.querySelector('#globalVars'),
+		globalVarList = document.querySelector('#globalVarList'),
+		headersList = document.querySelector('#headersList'),
+		rowList = document.querySelector('#rowList');
+
 	on(thead, 'focusin', 'tr th', function() {
 		var t = this.textContent.trim();
-		window.setTimeout(function() { setVal('.headersList', t); }, 2);
+		window.setTimeout(function() { setVal(headersList, t); }, 2);
 	});
 	on(thead, 'focusout', 'tr th', function() {
-		headers = $$('table thead tr th').map(function(e) {
+		headers = Array.from(labels, function(e) {
 			return e.textContent.trim();
 		});
 
 		updateSelects();
 
 		var t = this.textContent.trim();
-		window.setTimeout(function() { setVal('.headersList', t); }, 1);
+		window.setTimeout(function() { setVal(headersList, t); }, 1);
 	});
 	on(thead, 'click', 'input[type="checkbox"]', function() {
 		var n = this.nextElementSibling;
 		n.setAttribute('contenteditable', this.checked?"plaintext-only":"false");
-		var i = $$('table thead tr.formula td [type="checkbox"]').indexOf(this) + 1;
-		$$('table tbody tr td:nth-child('+i+')').forEach(function(td) {
-			td.setAttribute('contenteditable', (!this.checked)?"plaintext-only":"false");
-		}, this);
+		var i = this.parentElement.cellIndex;
+		for (var tr of rows) {
+			tr.cells[i]?.setAttribute('contenteditable', (!this.checked)?"plaintext-only":"false");
+		}
 		n.focus();
 
 		refreshTable();
 	});
 
-	var tbody = document.querySelector('table tbody');
 	function selectRow() {
-		setVal('.rowList', $$('table tbody tr').indexOf(this) + 1);
+		setVal(rowList, this.sectionRowIndex + 1);
 	}
 	function selectColumn() {
-		var i = Array.prototype.indexOf.call(this.parentElement.children, this);
-		setVal('.headersList', headers[i]);
+		setVal(headersList, headers[this.cellIndex]);
 	}
 	on(tbody, 'focusin', 'tr td', selectColumn);
 	on(tbody, 'focusin', 'tr', selectRow);
@@ -130,20 +137,20 @@ document.addEventListener('DOMContentLoaded', function() {
 		refreshTable();
 	});
 	on(body, 'focusin', '#globalVars > div', function() {
-		document.querySelector('.globalVarList').value = this.dataset.name;
+		globalVarList.value = this.dataset.name;
 	});
 	on(body, 'click', '.addGlobalVar', function() {
 		var x = prompt('variable name');
 		if (!x) return;
 		var div = elem('div', { contenteditable: "plaintext-only", 'data-name': x });
-		document.querySelector('#globalVars').append(div);
+		globalVars.append(div);
 		div.focus();
 
 		updateSelects();
 		refreshTable();
 	});
 	on(body, 'click', '.renGlobalVar', function() {
-		var g = document.querySelector('[data-name="'+document.querySelector('#globalVarList').value+'"]');
+		var g = document.querySelector('[data-name="'+globalVarList.value+'"]');
 		if (!g) return;
 		var x = prompt('variable name', g.dataset.name);
 		if (!x) return;
@@ -154,89 +161,90 @@ document.addEventListener('DOMContentLoaded', function() {
 		refreshTable();
 	});
 	on(body, 'click', '.delGlobalVar', function() {
-		$$('[data-name="'+document.querySelector('#globalVarList').value+'"]').forEach(function(e) { e.remove(); });
+		$$('[data-name="'+globalVarList.value+'"]').forEach(function(e) { e.remove(); });
 
 		updateSelects();
 		refreshTable();
 	});
 	on(body, 'click', '.addColumn', function() {
-		var n = headers.indexOf(document.querySelector('#headersList').value), p = this.dataset.loc;
-		eq($$('table thead tr.label th'), n)?.[p](elem('th', { contenteditable: "plaintext-only" }, 'new'));
-		eq($$('table thead tr.formula td'), n)?.[p](formulaCell());
-		$$('table tbody tr').forEach(function(tr) {
-			eq(tr.children, n)?.[p](elem('td', { contenteditable: "plaintext-only" }));
-		});
+		var n = headers.indexOf(headersList.value), p = this.dataset.loc;
+		eq(labels, n)?.[p](elem('th', { contenteditable: "plaintext-only" }, 'new'));
+		eq(formulaCells, n)?.[p](formulaCell());
+		for (var tr of rows) {
+			eq(tr.cells, n)?.[p](elem('td', { contenteditable: "plaintext-only" }));
+		}
 		n += (p == 'after') ? 1 : 0;
 
 		updateSelects();
 		refreshTable();
-		eq($$('table thead tr.label th'), n)?.focus();
+		eq(labels, n)?.focus();
 	});
 	on(body, 'click', '.delColumn', function() {
 		if (headers.length == 1) return;
-		var n = headers.indexOf(document.querySelector('#headersList').value);
-		eq($$('table thead tr.label th'), n)?.remove();
-		eq($$('table thead tr.formula td'), n)?.remove();
-		$$('table tbody tr').forEach(function(tr) {
-			eq(tr.children, n)?.remove();
-		});
+		var n = headers.indexOf(headersList.value);
+		eq(labels, n)?.remove();
+		eq(formulaCells, n)?.remove();
+		for (var tr of rows) {
+			eq(tr.cells, n)?.remove();
+		}
 
 		updateSelects();
 		refreshTable();
-		blur(document.querySelector('table thead tr.label th:first-child'));
+		blur(labels[0]);
 	});
 	on(body, 'change', '#rowList', function() {
-		$$('table tbody tr.sel').forEach(function(e) { e.classList.remove('sel'); });
-		eq($$('table tbody tr'), this.value - 1)?.classList.add('sel');
+		$$('tr.sel', tbody).forEach(function(e) { e.classList.remove('sel'); });
+		eq(rows, this.value - 1)?.classList.add('sel');
 	});
 	on(body, 'click', '.addRow', function() {
-		var n = document.querySelector('#rowList').value - 1, p = this.dataset.loc;
+		var n = rowList.value - 1, p = this.dataset.loc;
 
-		eq($$('table tbody tr'), n)?.[p](emptyRow());
+		eq(rows, n)?.[p](emptyRow());
 
 		updateSelects();
 		refreshTable();
 		n += (p == 'after') ? 2 : 1;
-		window.setTimeout(function() { setVal('#rowList', n); }, 2);
+		window.setTimeout(function() { setVal(rowList, n); }, 2);
 	});
 	on(body, 'click', '.delRow', function() {
-		if ($$('table tbody tr').length == 1) return;
-		var tr = document.querySelector('table tbody tr.sel');
-		var i = $$('table tbody tr').indexOf(tr) + 1;
+		if (rows.length == 1) return;
+		var tr = tbody.querySelector('tr.sel');
+		var i = (tr) ? tr.sectionRowIndex + 1 : 0;
 		if (tr) tr.remove();
-		if (i > $$('table tbody tr').length) i = $$('table tbody tr').length;
+		if (i > rows.length) i = rows.length;
 
 		updateSelects();
 		refreshTable();
-		window.setTimeout(function() { setVal('.rowList', i); }, 1);
+		window.setTimeout(function() { setVal(rowList, i); }, 1);
 	});
 	on(body, 'click', '.toRaw', function(e) {
-		var n = headers.indexOf(document.querySelector('#headersList').value), t = "";
-		$$('table tbody tr').forEach(function(tr) {
-			var td = eq(tr.children, n);
-			t += ((td) ? td.textContent : "") + "\n";
-		});
-		document.querySelector('#raw').value = t.trim()+((e.shiftKey)?"\n":"");
+		var n = headers.indexOf(headersList.value);
+		var t = Array.from(rows, function(tr) {
+			var td = eq(tr.cells, n);
+			return (td) ? td.textContent : "";
+		}).join("\n");
+		raw.value = t.trim()+((e.shiftKey)?"\n":"");
 	});
 	on(body, 'click', '.fromRaw', function() {
-		var n = headers.indexOf(document.querySelector('#headersList').value);
-		var lines = document.querySelector('#raw').value.trim().split("\n");
+		var n = headers.indexOf(headersList.value);
+		var lines = raw.value.trim().split("\n");
 
-		if (formulaE[n]) eq($$('table thead tr.formula td [type="checkbox"]'), n)?.click();
+		if (formulaE[n]) eq(formulaCells, n)?.querySelector('input').click();
 
-		var tr = (lines.length > $$('tbody tr').length) ? emptyRow() : elem('tr');
-		while (lines.length > $$('tbody tr').length) {
-			document.querySelector('table tbody').append(tr.cloneNode(true));
+		if (lines.length > rows.length) {
+			var tr = emptyRow(), add = [];
+			for (var i = rows.length; i < lines.length; i++) add.push(tr.cloneNode(true));
+			tbody.append(...add);
 		}
 
 		window.setTimeout(function() {
 			updateSelects();
-			setVal('.rowList', lines.length);
-			document.querySelector('.headersList').value = headers[n];
+			setVal(rowList, lines.length);
+			headersList.value = headers[n];
 		}, 1);
 
-		$$('table tbody tr').forEach(function(tr, i) {
-			var td = eq(tr.children, n);
+		Array.from(rows).forEach(function(tr, i) {
+			var td = eq(tr.cells, n);
 			if (td) td.textContent = (lines[i] || "").trim();
 		});
 
@@ -244,116 +252,114 @@ document.addEventListener('DOMContentLoaded', function() {
 	});
 	on(body, 'click', '.save', function(e) {
 		var o = { g: [], c: [] };
-		$$('#globalVars [data-name]').forEach(function(g) {
-			o.g.push({
+		o.g = $$('[data-name]', globalVars).map(function(g) {
+			return {
 				n: g.dataset.name,
 				v: g.textContent.trim()
-			});
+			};
 		});
 
-		$$('table thead tr.label th').forEach(function(th, i) {
-			var td = eq($$('table thead tr.formula td'), i);
-			var c = td.querySelector('[type="checkbox"]').checked;
-			o.c.push({
+		o.c = Array.from(labels, function(th, i) {
+			var td = formulaCells[i];
+			var c = td.querySelector('input').checked;
+			return {
 				n: th.textContent.trim(),
 				c: (c) ? 1 : 0,
 				f: td.querySelector('i').textContent.trim(),
-				r: (c) ? [] : $$('table tbody tr').map(function(tr) {
-					var cell = eq(tr.children, i);
+				r: (c) ? [] : Array.from(rows, function(tr) {
+					var cell = tr.cells[i];
 					return (cell) ? cell.textContent.trim() : "";
 				})
-			});
+			};
 		});
 
-		document.querySelector('#raw').value = JSON.stringify(o, undefined, ((e.shiftKey)?2:undefined));
+		raw.value = JSON.stringify(o, undefined, ((e.shiftKey)?2:undefined));
 	});
 	on(body, 'click', '.load', function() {
 		var o = { g: [], c: [] }, r = 1;
 		try {
-			Object.assign(o, JSON.parse(document.querySelector('#raw').value));
+			Object.assign(o, JSON.parse(raw.value));
 		}
 		catch (e) {
 			alert("not valid");
 			return;
 		}
 
-		document.querySelector('#globalVars').replaceChildren(...o.g.map(function (e) {
+		globalVars.replaceChildren(...o.g.map(function (e) {
 			return elem('div', { contenteditable: "plaintext-only", 'data-name': e.n }, e.v);
 		}));
 
-		var label = document.querySelector('table thead tr.label');
-		var formula = document.querySelector('table thead tr.formula');
-		label.replaceChildren();
-		formula.replaceChildren();
-		o.c.forEach(function (e) {
-			label.append(elem('th', { contenteditable: "plaintext-only" }, e.n));
-			var td = formulaCell();
-			td.querySelector('i').textContent = e.f ?? "";
-			formula.append(td);
-			if (e.c) td.querySelector('input').click();
+		thead.querySelector('tr.label').replaceChildren(...o.c.map(function (e) {
+			return elem('th', { contenteditable: "plaintext-only" }, e.n);
+		}));
+		thead.querySelector('tr.formula').replaceChildren(...o.c.map(function (e) {
+			var td = formulaCell(), i = td.lastChild;
+			i.textContent = e.f ?? "";
+			if (e.c) {
+				td.firstChild.checked = true;
+				i.setAttribute('contenteditable', "plaintext-only");
+			}
 			r = (e.r.length > r) ? e.r.length : r;
-		});
+			return td;
+		}));
 
-		var tb = document.querySelector('table tbody');
-		tb.replaceChildren();
+		var newRows = [];
 		for ( var i = 0; i < r; i++) {
 			var tr = elem('tr');
 			tr.append(...o.c.map(function (e) {
 				return elem('td', { contenteditable: (!e.c)?"plaintext-only":"false" }, e.r[i]);
 			}));
-			tb.append(tr);
+			newRows.push(tr);
 		}
+		tbody.replaceChildren(...newRows);
 
-		blur(document.querySelector('table thead th:last-child'));
+		blur(eq(labels, -1));
 
 		updateSelects();
 		refreshTable();
 	});
 	on(body, 'click', '.copy', function() {
-		navigator.clipboard.writeText(document.querySelector('#raw').value);
+		navigator.clipboard.writeText(raw.value);
 	});
 	on(body, 'click', '.paste', function() {
-		navigator.clipboard.readText().then(text => document.querySelector('#raw').value = text);
+		navigator.clipboard.readText().then(text => raw.value = text);
 	});
 
-	blur(document.querySelector('table thead tr th:last-child'));
+	blur(eq(labels, -1));
 
 	if (location.protocol != "https:") $$(".copy, .paste").forEach(function(e) { e.style.display = 'none'; });
 
 
 	function updateSelects() {
-		var gl = document.querySelector('.globalVarList');
-		gl.replaceChildren(...$$('#globalVars [data-name]').map(function(g) {
+		globalVarList.replaceChildren(...$$('[data-name]', globalVars).map(function(g) {
 			return elem('option', {}, g.dataset.name);
 		}));
-		var last = document.querySelector('#globalVars [data-name]:last-child');
-		setVal('.globalVarList', (last) ? last.dataset.name : "");
+		var last = globalVars.querySelector('[data-name]:last-child');
+		setVal(globalVarList, (last) ? last.dataset.name : "");
 
-		var hl = document.querySelector('.headersList');
-		hl.replaceChildren(...headers.map(function(h) {
+		headersList.replaceChildren(...headers.map(function(h) {
 			return elem('option', {}, h);
 		}));
-		hl.value = headers[headers.length-1];
+		headersList.value = headers[headers.length-1];
 
-		var rl = document.querySelector('.rowList');
-		rl.replaceChildren(...$$('table tbody tr').map(function(tr, i) {
+		rowList.replaceChildren(...Array.from(rows, function(tr, i) {
 			return elem('option', {}, i + 1);
 		}));
-		setVal('.rowList', $$('table tbody tr').length);
+		setVal(rowList, rows.length);
 	}
 
 	function refreshTable() {
-		formulaE = $$('table thead tr.formula td [type="checkbox"]').map(function(e) {
-			return e.checked;
+		formulaE = Array.from(formulaCells, function(td) {
+			return td.querySelector('input').checked;
 		});
 		var globals = {};
-		$$('#globalVars [data-name]').forEach(function(g) {
+		$$('[data-name]', globalVars).forEach(function(g) {
 			globals[g.dataset.name] = g.textContent.trim();
 		});
-		var formulas = $$('table thead tr.formula td i').map(function(e, i) {
+		var formulas = Array.from(formulaCells, function(td, i) {
 			if (!formulaE[i]) return null;
 			try {
-				return parseFormula(e.textContent.trim());
+				return parseFormula(td.querySelector('i').textContent.trim());
 			}
 			catch (err) {
 				return err;
@@ -361,13 +367,14 @@ document.addEventListener('DOMContentLoaded', function() {
 		});
 
 		//do the magic
-		$$('table tbody tr').forEach(function(tr, j) {
-			var values = [];
-			Array.from(tr.children).forEach(function(td, i) {
-				if (formulaE[i]) td.textContent = runFormula(formulas[i], { values: values, col: i, row: j + 1, globals: globals });
-				values.push(td.textContent);
-			});
-		});
+		if (formulaE.indexOf(true) == -1) return;
+		for (var j = 0; j < rows.length; j++) {
+			var values = [], cells = rows[j].cells;
+			for (var i = 0; i < cells.length; i++) {
+				if (formulaE[i]) cells[i].textContent = runFormula(formulas[i], { values: values, col: i, row: j + 1, globals: globals });
+				values.push(cells[i].textContent);
+			}
+		}
 	}
 	window.iiidefix.stringbuilder.refreshTable = refreshTable;
 
