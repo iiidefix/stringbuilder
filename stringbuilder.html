@@ -69,11 +69,11 @@
 					<th contentEditable="plaintext-only">filename</th>
 				</tr>
 				<tr class="formula">
-					<td><input type="checkbox"/><i contentEditable="false">%ceil(%calc(@!"/3"))</i></td>
-					<td><input type="checkbox"/><i contentEditable="false">%calc("("@!"-1)%3+1")</i></td>
-					<td><input type="checkbox"/><i contentEditable="false">%repeat(%abc(@!);#30)</i></td>
+					<td><input type="checkbox"/><i contentEditable="false">ceil(calc(@! "/3"))</i></td>
+					<td><input type="checkbox"/><i contentEditable="false">calc("(" @! "-1)%3+1")</i></td>
+					<td><input type="checkbox"/><i contentEditable="false">repeat(abc(@!); 30)</i></td>
 					<td><input type="checkbox"/><i contentEditable="false">".mkv"</i></td>
-					<td><input type="checkbox" checked="true"/><i contentEditable="plaintext-only">"\""$name" - "@season"x"%pad(@episode;#2)" - "@name@ext"\""</i></td>
+					<td><input type="checkbox" checked="true"/><i contentEditable="plaintext-only">"\"" $name " - " @season "x" pad(@episode; 2) " - " @name @ext "\""</i></td>
 				</tr>
 			</thead>
 			<tbody>
@@ -127,13 +127,13 @@
 		<h2>Strings</h2>
 		<p>Strings are enclosed in <code>"</code>.
 		Inside strings no variables or functions are parsed.
-		Quotes are escaped with <code>\"</code>.</p>
+		Escape a quote with <code>\"</code> and a backslash with <code>\\</code>.</p>
 
 		<h2>Numbers</h2>
-		<p>Numbers have to be started with <code>#</code>. Example <code>#42</code>, <code>#-3.14</code>.</p>
+		<p>Numbers are written as they are. Example <code>42</code>, <code>-3.14</code>.</p>
 
 		<h2>Variables</h2>
-		<p>Variables and column names can't contain spaces to be used in functions.</p>
+		<p>Put names with spaces or special characters in braces, for example <code>@{my column}</code> or <code>${my var}</code>.</p>
 		<dl>
 			<dt>Global</dt>
 			<dd><code>$name</code>: variable name prefixed with <code>$</code></dd>
@@ -146,71 +146,96 @@
 		</dl>
 
 		<h2>Functions</h2>
-		<p>Functions are initiated by a leading <code>%</code>.
-		Parameters are enclosed in <code>(</code> and <code>)</code> and separated by <code>;</code>.</p>
+		<p>Functions are called by name.
+		Parameters are enclosed in <code>(</code> and <code>)</code> and separated by <code>;</code>.
+		Each parameter can be a full formula.</p>
 		<dl>
-			<dt class="f"><code>%abc(n)</code></dt>
+			<dt class="f"><code>abc(n)</code></dt>
 			<dd class="d">Converts a number to a lowercase letter.</dd>
 			<dd class="p"><code>n</code>: number to convert</dd>
 
-			<dt class="f"><code>%casel(s)</code></dt>
-			<dd class="d">Converts a string to lowercae.</dd>
+			<dt class="f"><code>casel(s)</code></dt>
+			<dd class="d">Converts a string to lowercase.</dd>
 			<dd class="p"><code>s</code>: string to convert</dd>
 
-			<dt class="f"><code>%caseu(s)</code></dt>
+			<dt class="f"><code>caseu(s)</code></dt>
 			<dd class="d">Converts a string to uppercase.</dd>
 			<dd class="p"><code>s</code>: string to convert</dd>
 
-			<dt class="f"><code>%repeat(s;n)</code></dt>
+			<dt class="f"><code>len(s)</code></dt>
+			<dd class="d">Returns the length of a string.</dd>
+			<dd class="p"><code>s</code>: input string</dd>
+
+			<dt class="f"><code>regex(s;p;r)</code></dt>
+			<dd class="d">Replaces every match of a regular expression.</dd>
+			<dd class="p"><code>s</code>: input string</dd>
+			<dd class="p"><code>p</code>: pattern, for example <code>"\\d+"</code></dd>
+			<dd class="p"><code>r</code>: replacement, <code>$1</code> inserts the first group</dd>
+
+			<dt class="f"><code>repeat(s;n)</code></dt>
 			<dd class="d">Repeats a string multiple times.</dd>
 			<dd class="p"><code>s</code>: string to repeat</dd>
 			<dd class="p"><code>n</code>: number how often to repeat</dd>
 
-			<dt class="f"><code>%replace(s;f;r)</code></dt>
-			<dd class="d">Substitudes needle with replacement in a heystack.</dd>
-			<dd class="p"><code>s</code>: heystack</dd>
+			<dt class="f"><code>replace(s;f;r)</code></dt>
+			<dd class="d">Substitutes needle with replacement in a haystack.</dd>
+			<dd class="p"><code>s</code>: haystack</dd>
 			<dd class="p"><code>f</code>: needle</dd>
 			<dd class="p"><code>r</code>: replacement</dd>
 
-			<dt class="f"><code>%slice(s;b;e)</code></dt>
+			<dt class="f"><code>slice(s;b;e)</code></dt>
 			<dd class="d">Cuts a substring out of a string.</dd>
 			<dd class="p"><code>s</code>: input string</dd>
 			<dd class="p"><code>b</code>: start, negative number counts from the end</dd>
 			<dd class="p"><code>e</code>: optional end</dd>
 
-			<dt class="f"><code>%split(s;b;n)</code></dt>
-			<dd class="d">Seperates a strint into segments and returns one of them.</dd>
+			<dt class="f"><code>split(s;b;n)</code></dt>
+			<dd class="d">Separates a string into segments and returns one of them.</dd>
 			<dd class="p"><code>s</code>: input string</dd>
 			<dd class="p"><code>b</code>: boundary</dd>
-			<dd class="p"><code>n</code>: number of segment to return</dd>
+			<dd class="p"><code>n</code>: number of segment to return, negative number counts from the end</dd>
 
-			<dt class="f"><code>%calc(s)</code></dt>
-			<dd class="d">Does calculations.</dd>
+			<dt class="f"><code>trim(s)</code></dt>
+			<dd class="d">Removes spaces at the start and end of a string.</dd>
 			<dd class="p"><code>s</code>: input string</dd>
 
-			<dt class="f"><code>%ceil(n)</code></dt>
+			<dt class="f"><code>if(a;b;t;e)</code></dt>
+			<dd class="d">Returns <code>t</code> if <code>a</code> equals <code>b</code>, else <code>e</code>.</dd>
+			<dd class="p"><code>a</code>, <code>b</code>: values to compare as text</dd>
+			<dd class="p"><code>t</code>: result if equal</dd>
+			<dd class="p"><code>e</code>: optional result if not equal</dd>
+
+			<dt class="f"><code>calc(s)</code></dt>
+			<dd class="d">Calculates with <code>+ - * / %</code> and parentheses.</dd>
+			<dd class="p"><code>s</code>: input string</dd>
+
+			<dt class="f"><code>ceil(n)</code></dt>
 			<dd class="d">Rounds a number to the next higher integer.</dd>
-			<dd class="p"><code>s</code>: number to round</dd>
+			<dd class="p"><code>n</code>: number to round</dd>
 
-			<dt class="f"><code>%floor(n)</code></dt>
+			<dt class="f"><code>floor(n)</code></dt>
 			<dd class="d">Rounds a number to the next lower integer.</dd>
-			<dd class="p"><code>s</code>: number to round</dd>
+			<dd class="p"><code>n</code>: number to round</dd>
 
-			<dt class="f"><code>%round(n)</code></dt>
+			<dt class="f"><code>round(n)</code></dt>
 			<dd class="d">Rounds a number to the next closest integer.</dd>
-			<dd class="p"><code>s</code>: number to round</dd>
+			<dd class="p"><code>n</code>: number to round</dd>
 
-			<dt class="f"><code>%pad(n;l)</code></dt>
-			<dd class="d">Adds leading zeros to a number to reache a certain length.</dd>
-			<dd class="p"><code>s</code>: number to pad</dd>
+			<dt class="f"><code>pad(n;l)</code></dt>
+			<dd class="d">Adds leading zeros to a number to reach a certain length.</dd>
+			<dd class="p"><code>n</code>: number to pad</dd>
 			<dd class="p"><code>l</code>: desired length</dd>
 		</dl>
 
+		<h2>Errors</h2>
+		<p>A formula with an error shows <code>#error:</code> and the reason in its cells.</p>
+
 		<h2>Concatination</h2>
-		<p>Concatination is done by adding everything togehter without any glue.</p>
+		<p>Concatination is done by adding everything togehter without any glue.
+		Spaces between parts are ignored.</p>
 
 		<h2>Example</h2>
-		<p><code>"\""$name" - "@season"x"%pad(@episode;#2)" - "@name@ext"\""</code></p>
+		<p><code>"\"" $name " - " @season "x" pad(@episode; 2) " - " @name @ext "\""</code></p>
 	</div>
 </body>
 </html>

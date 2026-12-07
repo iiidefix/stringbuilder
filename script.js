@@ -5,22 +5,28 @@ document.addEventListener('DOMContentLoaded', function() {
 	window.iiidefix.stringbuilder = window.iiidefix.stringbuilder || {};
 
 	var headers = [], formulaE = [];
+	function str(s) { return (s == null) ? "" : String(s); }
 	var formulaFunctions = {
-		f_func:    function()        { return Array.prototype.slice.call(arguments).join('; '); },
+		func:    function()        { return Array.prototype.slice.call(arguments).join('; '); },
 
-		f_abc:     function(n)       { return ((parseInt(n) - 1) % 26 + 10).toString(36); },
-		f_casel:   function(s)       { return s.toLowerCase(); },
-		f_caseu:   function(s)       { return s.toUpperCase(); },
-		f_repeat:  function(v, t)    { return (new Array(parseInt(t) + 1)).join(v); },
-		f_replace: function(t, o, n) { return t.split(o).join(n); },
-		f_slice:   function(s, b, e) { return s.slice(b, e); },
-		f_split:   function(s, t, i) { var a = s.split(t); return a[((i < 0) ? a.length : 0) + parseInt(i)]; },
+		abc:     function(n)       { return ((parseInt(n) - 1) % 26 + 10).toString(36); },
+		casel:   function(s)       { return str(s).toLowerCase(); },
+		caseu:   function(s)       { return str(s).toUpperCase(); },
+		len:     function(s)       { return str(s).length; },
+		regex:   function(s, p, r) { return str(s).replace(new RegExp(str(p), 'g'), str(r)); },
+		repeat:  function(v, t)    { return (new Array(parseInt(t) + 1)).join(str(v)); },
+		replace: function(t, o, n) { return str(t).split(str(o)).join(str(n)); },
+		slice:   function(s, b, e) { return str(s).slice(b, e); },
+		split:   function(s, t, i) { var a = str(s).split(str(t)); return a[((i < 0) ? a.length : 0) + parseInt(i)]; },
+		trim:    function(s)       { return str(s).trim(); },
 
-		f_calc:    function(s)       { return eval("(" + s.replace(/[^0-9+\-*\/%()]/g, '') + ")"); },
-		f_ceil:    function(x)       { return Math.ceil(x); },
-		f_floor:   function(x)       { return Math.floor(x); },
-		f_round:   function(x)       { return Math.round(x); },
-		f_pad:     function(a, b)    { a = "" + a; return ("" + Math.pow(10, b) + a).slice(((b > a.length) ? -b : -a.length)); },
+		if:      function(a, b, t, e) { return (str(a) === str(b)) ? t : e; },
+
+		calc:    function(s)       { return calc(str(s)); },
+		ceil:    function(x)       { return Math.ceil(x); },
+		floor:   function(x)       { return Math.floor(x); },
+		round:   function(x)       { return Math.round(x); },
+		pad:     function(a, b)    { a = "" + a; return ("" + Math.pow(10, b) + a).slice(((b > a.length) ? -b : -a.length)); },
 	};
 	window.iiidefix.stringbuilder.formulaFunctions = formulaFunctions;
 
@@ -340,137 +346,176 @@ document.addEventListener('DOMContentLoaded', function() {
 		formulaE = $$('table thead tr.formula td [type="checkbox"]').map(function(e) {
 			return e.checked;
 		});
+		var globals = {};
+		$$('#globalVars [data-name]').forEach(function(g) {
+			globals[g.dataset.name] = g.textContent.trim();
+		});
 		var formulas = $$('table thead tr.formula td i').map(function(e, i) {
-			if (!formulaE[i]) return '';
-			var sec = "f_";// + Math.random().toString(36).substr(2, 5) + "_";
-			var f = function() {};
-			var func = "f = function(y, x) { return "+parseFormular(e.textContent.trim(), sec)+"; };";
-			eval(func);
-			return f.bind({}, formulaFunctions);
+			if (!formulaE[i]) return null;
+			try {
+				return parseFormula(e.textContent.trim());
+			}
+			catch (err) {
+				return err;
+			}
 		});
 
 		//do the magic
 		$$('table tbody tr').forEach(function(tr, j) {
-			var val = [];
+			var values = [];
 			Array.from(tr.children).forEach(function(td, i) {
-				val['!'] = j + 1;
-				if (formulaE[i]) td.textContent = formulas[i](val).toString().trim();
-				val.push(td.textContent);
+				if (formulaE[i]) td.textContent = runFormula(formulas[i], { values: values, col: i, row: j + 1, globals: globals });
+				values.push(td.textContent);
 			});
 		});
 	}
 	window.iiidefix.stringbuilder.refreshTable = refreshTable;
 
-	function parseFormular(formula, sec) {
-		var form = formula + String.fromCharCode(0);
-		var t = [], state = 0, value = "", argum = "", argnl = 0;
-		var	STATE_EMPTY = 0,
-			STATE_STRING = 1, STATE_NUMBER = 2,
-			STATE_VARGLO = 3, STATE_VARLOC = 4,
-			STATE_FUNNAM = 5, STATE_FUNARG = 6, STATE_FUNSEP = 7;
-		for (var i = 0; i < form.length; i++) {
-			if (form[i] == ';' && state != STATE_STRING && state != STATE_FUNARG) {//argument seperator
-				if (state != STATE_EMPTY) t.push([state, value]);
-				state = STATE_EMPTY;
-				value = "";
-				t.push([STATE_FUNSEP, ";"]);
+	function runFormula(terms, ctx) {
+		try {
+			if (terms instanceof Error) throw terms;
+			return str(evaluate(terms, ctx)).trim();
+		}
+		catch (err) {
+			return "#error: " + err.message;
+		}
+	}
+
+	// Parses a formula into a list of terms. The terms are concatenated when evaluated.
+	// Term types: str, num, col (@name), var ($name), fn (name(arg;arg)).
+	function parseFormula(src) {
+		var pos = 0;
+
+		function fail(msg) {
+			throw new Error(msg + " at position " + (pos + 1));
+		}
+		function skipSpace() {
+			while (pos < src.length && /\s/.test(src[pos])) pos++;
+		}
+		function match(re) {
+			var m = re.exec(src.slice(pos));
+			if (m) pos += m[0].length;
+			return m && m[0];
+		}
+		// name after @ or $: either {any text} or a run of characters without spaces and syntax characters
+		function name() {
+			if (src[pos] == '{') {
+				var end = src.indexOf('}', pos);
+				if (end == -1) fail('missing }');
+				var n = src.slice(pos + 1, end);
+				pos = end + 1;
+				return n;
 			}
-			else if (form[i] == '"' && state != STATE_STRING && state != STATE_FUNARG) {//string begin
-				if (state != STATE_EMPTY) t.push([state, value]);
-				state = STATE_STRING;
-				value = "";
+			return match(/^[^\s"@$;(){}]+/) || fail('missing name');
+		}
+		function string() {
+			var v = "";
+			pos++;
+			while (src[pos] != '"') {
+				if (pos >= src.length) fail('missing closing "');
+				if (src[pos] == '\\') pos++;
+				v += src[pos++];
 			}
-			else if (form[i] == '"' && form[i-1] != '\\' && state == STATE_STRING) {//string end
-				t.push([STATE_STRING, value]);
-				state = STATE_EMPTY;
-				value = "";
+			pos++;
+			return { t: 'str', v: v };
+		}
+		function term() {
+			var c = src[pos], m;
+			if (c == '"') return string();
+			if (c == '@') { pos++; return { t: 'col', n: name() }; }
+			if (c == '$') { pos++; return { t: 'var', n: name() }; }
+			if ((m = match(/^-?(\d+(\.\d+)?|\.\d+)/))) return { t: 'num', v: Number(m) };
+			if ((m = match(/^[A-Za-z_]\w*/))) {
+				skipSpace();
+				if (src[pos] != '(') fail('missing ( after ' + m);
+				pos++;
+				var args = [];
+				for (;;) {
+					args.push(terms(';)'));
+					if (src[pos] == ';') { pos++; continue; }
+					if (src[pos] == ')') { pos++; break; }
+					fail('missing ) after arguments of ' + m);
+				}
+				return { t: 'fn', n: m, args: args };
 			}
-			else if (form[i] == '#' && state != STATE_STRING && state != STATE_FUNARG) {//number
-				if (state != STATE_EMPTY) t.push([state, value]);
-				state = STATE_NUMBER;
-				value = "";
-			}
-			else if (form[i] == '$' && state != STATE_STRING && state != STATE_FUNARG) {//globalvar
-				if (state != STATE_EMPTY) t.push([state, value]);
-				state = STATE_VARGLO;
-				value = "";
-			}
-			else if (form[i] == '@' && state != STATE_STRING && state != STATE_FUNARG) {//localvar
-				if (state != STATE_EMPTY) t.push([state, value]);
-				state = STATE_VARLOC;
-				value = "";
-			}
-			else if (form[i] == '%' && state != STATE_STRING && state != STATE_FUNARG) {//function
-				if (state != STATE_EMPTY) t.push([state, value]);
-				state = STATE_FUNNAM;
-				value = "";
-				argum = "";
-			}
-			else if (form[i] == '(' && state == STATE_FUNNAM) {//function arguments
-				state = STATE_FUNARG;
-				argum = "";
-			}
-			else if (form[i] == '(' && state == STATE_FUNARG) {//nested function arguments
-				argnl++;
-				argum += form[i];
-			}
-			else if (form[i] == ')' && state == STATE_FUNARG && argnl != 0) {//nested function arguments
-				argnl--;
-				argum += form[i];
-			}
-			else if (form[i] == ')' && state == STATE_FUNARG) {//function arguments end
-				if (state != STATE_EMPTY) t.push([STATE_FUNNAM, value, argum]);
-				state = STATE_EMPTY;
-				value = "";
-				argum = "";
-			}
-			else if (form[i] == String.fromCharCode(0)) {//end
-				if (state == STATE_FUNARG) t.push([STATE_FUNNAM, value, argum]);
-				else if (state != STATE_EMPTY) t.push([state, value]);
-				state = STATE_EMPTY;
-				value = "";
-			}
-			else if (state == STATE_FUNARG) {//function argument list
-				argum += form[i];
-			}
-			else if (state == STATE_NUMBER) {//number
-				if ("0123456789,.-".indexOf(form[i]) !== -1)
-					value += form[i];
-			}
-			else {//everything else
-				value += form[i];
+			fail('unexpected "' + c + '"');
+		}
+		// reads terms until the end or one of the stop characters
+		function terms(stop) {
+			var list = [];
+			for (;;) {
+				skipSpace();
+				if (pos >= src.length || stop.indexOf(src[pos]) != -1) return list;
+				list.push(term());
 			}
 		}
 
-		var func = '"';
-		for (var i = 0; i < t.length; i++) {
-			if (t[i][0] == STATE_STRING) {//string
-				func += t[i][1];
-			}
-			else if (t[i][0] == STATE_NUMBER) {//number
-				func += '"+'+t[i][1]+'+"';
-			}
-			else if (t[i][0] == STATE_VARGLO) {//global var
-				var g = document.querySelector('[data-name="'+t[i][1].trim()+'"]');
-				func += (g) ? g.textContent : "";
-			}
-			else if (t[i][0] == STATE_VARLOC) {//local var
-				var q = headers.indexOf(t[i][1].trim());
-				if (q != -1)
-					func += '"+x['+q+']+"';
-				if (t[i][1] == '!')
-					func += '"+x[\'!\']+"';
-			}
-			else if (t[i][0] == STATE_FUNNAM) {//function
-				func += '"+y.'+sec+t[i][1]+"("+parseFormular(t[i][2], sec)+')+"';
-			}
-			else if (t[i][0] == STATE_FUNSEP) {//function argument seperator
-				func += '","';
-			}
-		}
-		func += '"';
-		func = func.replace(/^""\+/, '').replace(',""+', ',').replace('+""', '');//remove ""+ / +""
-		return func;
+		return terms('');
 	}
-	window.iiidefix.stringbuilder.parseFormular = parseFormular;
+	window.iiidefix.stringbuilder.parseFormula = parseFormula;
+
+	// ctx: values (cells left of this one), col (index of this column), row (row number), globals (name -> value)
+	function evaluate(terms, ctx) {
+		var v = terms.map(function(t) {
+			switch (t.t) {
+				case 'str':
+				case 'num':
+					return t.v;
+				case 'col':
+					if (t.n == '!') return ctx.row;
+					var i = headers.indexOf(t.n);
+					if (i == -1) throw new Error('unknown column @' + t.n);
+					if (i >= ctx.col) throw new Error('column @' + t.n + ' must be left of this column');
+					return ctx.values[i];
+				case 'var':
+					if (!Object.hasOwn(ctx.globals, t.n)) throw new Error('unknown variable $' + t.n);
+					return ctx.globals[t.n];
+				case 'fn':
+					if (!Object.hasOwn(formulaFunctions, t.n)) throw new Error('unknown function ' + t.n + '()');
+					return formulaFunctions[t.n].apply(null, t.args.map(function(a) {
+						return evaluate(a, ctx);
+					}));
+			}
+		});
+		if (v.length == 0) return undefined;
+		return (v.length == 1) ? v[0] : v.map(str).join('');
+	}
+
+	// Calculates + - * / % with parentheses, without eval.
+	function calc(s) {
+		var tokens = s.replace(/\s+/g, '').match(/\d*\.?\d+|./g) || [], i = 0;
+
+		function sum() {
+			var v = product();
+			while (tokens[i] == '+' || tokens[i] == '-') {
+				var op = tokens[i++], r = product();
+				v = (op == '+') ? v + r : v - r;
+			}
+			return v;
+		}
+		function product() {
+			var v = factor();
+			while (tokens[i] == '*' || tokens[i] == '/' || tokens[i] == '%') {
+				var op = tokens[i++], r = factor();
+				v = (op == '*') ? v * r : (op == '/') ? v / r : v % r;
+			}
+			return v;
+		}
+		function factor() {
+			var t = tokens[i++];
+			if (t == '-') return -factor();
+			if (t == '+') return factor();
+			if (t == '(') {
+				var v = sum();
+				if (tokens[i++] != ')') throw new Error('calc: missing )');
+				return v;
+			}
+			if (/^[\d.]/.test(t || '')) return Number(t);
+			throw new Error('calc: unexpected "' + (t || 'end') + '"');
+		}
+
+		var v = sum();
+		if (i < tokens.length) throw new Error('calc: unexpected "' + tokens[i] + '"');
+		return v;
+	}
 });
