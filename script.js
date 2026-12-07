@@ -1,4 +1,4 @@
-$(function() {
+document.addEventListener('DOMContentLoaded', function() {
 	"use strict";
 
 	window.iiidefix = window.iiidefix || {};
@@ -24,295 +24,338 @@ $(function() {
 	};
 	window.iiidefix.stringbuilder.formulaFunctions = formulaFunctions;
 
-	$('table thead').on('focus', 'tr th', function() {
-		var t = $(this).text().trim();
-		window.setTimeout(function() { $('.headersList').val(t).change(); }, 2);
-	}).on('blur', 'tr th', function() {
-		var headerE = $('table thead tr th').toArray();
-		headers = $.map(headerE, function(e) {
-			return $(e).text().trim();
+	// all elements matching a selector, as an array
+	function $$(sel, root) {
+		return Array.from((root || document).querySelectorAll(sel));
+	}
+	// n-th item of a list, negative n counts from the end
+	function eq(list, n) {
+		return list[(n < 0) ? list.length + n : n];
+	}
+	// delegated event handler: runs fn with `this` set to the matching element inside root
+	function on(root, type, sel, fn) {
+		root.addEventListener(type, function(e) {
+			var el = e.target.closest && e.target.closest(sel);
+			if (el && root.contains(el)) fn.call(el, e);
+		});
+		return root;
+	}
+	function setVal(sel, v) {
+		var el = document.querySelector(sel);
+		el.value = (v == null) ? "" : v;
+		el.dispatchEvent(new Event('change', { bubbles: true }));
+	}
+	function blur(el) {
+		el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+	}
+	function elem(tag, attrs, text) {
+		var el = document.createElement(tag);
+		for (var k in attrs) el.setAttribute(k, attrs[k]);
+		if (text != null) el.textContent = text;
+		return el;
+	}
+	function formulaCell() {
+		var td = elem('td');
+		td.append(elem('input', { type: 'checkbox' }), elem('i', { contenteditable: "false" }));
+		return td;
+	}
+	function emptyRow() {
+		var tr = elem('tr');
+		for (var i = 0; i < formulaE.length; i++) {
+			tr.append(elem('td', { contenteditable: (!formulaE[i])?"plaintext-only":"false" }));
+		}
+		return tr;
+	}
+
+	var thead = document.querySelector('table thead');
+	on(thead, 'focusin', 'tr th', function() {
+		var t = this.textContent.trim();
+		window.setTimeout(function() { setVal('.headersList', t); }, 2);
+	});
+	on(thead, 'focusout', 'tr th', function() {
+		headers = $$('table thead tr th').map(function(e) {
+			return e.textContent.trim();
 		});
 
 		updateSelects();
 
-		var t = $(this).text().trim();
-		window.setTimeout(function() { $('.headersList').val(t).change(); }, 1);
-	}).on('click', 'input[type="checkbox"]', function() {
-		var $n = $(this).next();
-		$n.attr('contenteditable', this.checked?"plaintext-only":"false");
-		var i = $('table thead tr.formula td [type="checkbox"]').index(this) + 1;
-		$('table tbody tr td:nth-child('+i+')').attr('contenteditable', (!this.checked)?"plaintext-only":"false");
-		$n.focus();
+		var t = this.textContent.trim();
+		window.setTimeout(function() { setVal('.headersList', t); }, 1);
+	});
+	on(thead, 'click', 'input[type="checkbox"]', function() {
+		var n = this.nextElementSibling;
+		n.setAttribute('contenteditable', this.checked?"plaintext-only":"false");
+		var i = $$('table thead tr.formula td [type="checkbox"]').indexOf(this) + 1;
+		$$('table tbody tr td:nth-child('+i+')').forEach(function(td) {
+			td.setAttribute('contenteditable', (!this.checked)?"plaintext-only":"false");
+		}, this);
+		n.focus();
 
 		refreshTable();
 	});
-	$('table tbody').on('focus', 'tr', function() {
-		var i = $('table tbody tr').index(this) + 1;
-		 $('.rowList').val(i).change();
-	}).on('click', 'tr', function() {
-		var i = $('table tbody tr').index(this) + 1;
-		 $('.rowList').val(i).change();
-	}).on('focus', 'tr td', function() {
-		var i = $(this).parent().children('td').index(this);
-		 $('.headersList').val(headers[i]).change();
-	}).on('click', 'tr td', function() {
-		var i = $(this).parent().children('td').index(this);
-		 $('.headersList').val(headers[i]).change();
-	});
 
-	$('body').on('focus', '[contenteditable]', function(e) {
+	var tbody = document.querySelector('table tbody');
+	function selectRow() {
+		setVal('.rowList', $$('table tbody tr').indexOf(this) + 1);
+	}
+	function selectColumn() {
+		var i = Array.prototype.indexOf.call(this.parentElement.children, this);
+		setVal('.headersList', headers[i]);
+	}
+	on(tbody, 'focusin', 'tr td', selectColumn);
+	on(tbody, 'focusin', 'tr', selectRow);
+	on(tbody, 'click', 'tr td', selectColumn);
+	on(tbody, 'click', 'tr', selectRow);
+
+	var body = document.body;
+	on(body, 'focusin', '[contenteditable]', function() {
 		// window.setTimeout(function() { document.execCommand('selectAll',false,null); }, 1);
-		const editableElement = e.originalTarget;
+		const editableElement = this;
         const range = document.createRange();
         range.selectNodeContents(editableElement);
 
         const selection = window.getSelection();
         selection.removeAllRanges();
         selection.addRange(range);
-	}).on('blur', '[contenteditable]', function() {
-		var t = $(this).text().trim();
-		$(this).text(t);
+	});
+	on(body, 'focusout', '[contenteditable]', function() {
+		this.textContent = this.textContent.trim();
 
 		refreshTable();
-	}).on('focus', '#globalVars > div', function() {
-		$('.globalVarList').val($(this).data('name'));
-	}).on('click', '.addGlobalVar', function() {
+	});
+	on(body, 'focusin', '#globalVars > div', function() {
+		document.querySelector('.globalVarList').value = this.dataset.name;
+	});
+	on(body, 'click', '.addGlobalVar', function() {
 		var x = prompt('variable name');
 		if (!x) return;
-		$('<div></div>').attr('contenteditable', "plaintext-only").attr('data-name', x).appendTo('#globalVars').focus();
+		var div = elem('div', { contenteditable: "plaintext-only", 'data-name': x });
+		document.querySelector('#globalVars').append(div);
+		div.focus();
 
 		updateSelects();
 		refreshTable();
-	}).on('click', '.renGlobalVar', function() {
-		var o = $('[data-name="'+$('#globalVarList').val()+'"]').data('name');
-		var x = prompt('variable name', o);
+	});
+	on(body, 'click', '.renGlobalVar', function() {
+		var g = document.querySelector('[data-name="'+document.querySelector('#globalVarList').value+'"]');
+		if (!g) return;
+		var x = prompt('variable name', g.dataset.name);
 		if (!x) return;
-		$('[data-name="'+$('#globalVarList').val()+'"]').attr('data-name', x).data('name', x).focus();
+		g.dataset.name = x;
+		g.focus();
 
 		updateSelects();
 		refreshTable();
-	}).on('click', '.delGlobalVar', function() {
-		$('[data-name="'+$('#globalVarList').val()+'"]').remove();
+	});
+	on(body, 'click', '.delGlobalVar', function() {
+		$$('[data-name="'+document.querySelector('#globalVarList').value+'"]').forEach(function(e) { e.remove(); });
 
 		updateSelects();
 		refreshTable();
-	}).on('click', '.addColumn', function() {
-		var n = headers.indexOf($('#headersList').val()), p = $(this).data('loc');
-		$('table thead tr.label th:eq('+n+')')[p](
-			$('<th></th>')
-			.attr('contenteditable', "plaintext-only")
-			.text('new')
-		);
-		$('table thead tr.formula td:eq('+n+')')[p](
-			$('<td></td>')
-			.append($('<input />').attr('type', 'checkbox'))
-			.append($('<i></i>').attr('contenteditable', "false"))
-		);
-		$('table tbody tr').each(function() {
-			$('td:eq('+n+')', this)[p]($('<td></td>').attr('contenteditable', "plaintext-only"));
+	});
+	on(body, 'click', '.addColumn', function() {
+		var n = headers.indexOf(document.querySelector('#headersList').value), p = this.dataset.loc;
+		eq($$('table thead tr.label th'), n)?.[p](elem('th', { contenteditable: "plaintext-only" }, 'new'));
+		eq($$('table thead tr.formula td'), n)?.[p](formulaCell());
+		$$('table tbody tr').forEach(function(tr) {
+			eq(tr.children, n)?.[p](elem('td', { contenteditable: "plaintext-only" }));
 		});
 		n += (p == 'after') ? 1 : 0;
 
 		updateSelects();
 		refreshTable();
-		$('table thead tr.label th:eq('+n+')').focus();
-	}).on('click', '.delColumn', function() {
+		eq($$('table thead tr.label th'), n)?.focus();
+	});
+	on(body, 'click', '.delColumn', function() {
 		if (headers.length == 1) return;
-		var n = headers.indexOf($('#headersList').val());
-		$('table thead tr.label th:eq('+n+')').remove();
-		$('table thead tr.formula td:eq('+n+')').remove();
-		$('table tbody tr').each(function() {
-			$('td:eq('+n+')', this).remove();
+		var n = headers.indexOf(document.querySelector('#headersList').value);
+		eq($$('table thead tr.label th'), n)?.remove();
+		eq($$('table thead tr.formula td'), n)?.remove();
+		$$('table tbody tr').forEach(function(tr) {
+			eq(tr.children, n)?.remove();
 		});
 
 		updateSelects();
 		refreshTable();
-		$('table thead tr.label th:first-child').blur();
-	}).on('change', '#rowList', function() {
-		$('table tbody tr.sel').removeClass('sel');
-		$('table tbody tr:eq('+($(this).val()-1)+')').addClass('sel');
-	}).on('click', '.addRow', function() {
-		var n = $('#rowList').val() - 1, p = $(this).data('loc');
-		var $tr = $('<tr></tr>');
+		blur(document.querySelector('table thead tr.label th:first-child'));
+	});
+	on(body, 'change', '#rowList', function() {
+		$$('table tbody tr.sel').forEach(function(e) { e.classList.remove('sel'); });
+		eq($$('table tbody tr'), this.value - 1)?.classList.add('sel');
+	});
+	on(body, 'click', '.addRow', function() {
+		var n = document.querySelector('#rowList').value - 1, p = this.dataset.loc;
 
-		for (var i = 0; i < formulaE.length; i++) {
-			var x = $('<td></td>').attr('contenteditable', (!formulaE[i])?"plaintext-only":"false");
-			$tr.append(x);
-		}
-
-		$('table tbody tr:eq('+n+')')[p]($tr);
+		eq($$('table tbody tr'), n)?.[p](emptyRow());
 
 		updateSelects();
 		refreshTable();
 		n += (p == 'after') ? 2 : 1;
-		window.setTimeout(function() { $('#rowList').val(n).change(); }, 2);
-	}).on('click', '.delRow', function() {
-		if ($('table tbody tr').length == 1) return;
-		var $tr = $('table tbody tr.sel');
-		var i = $('table tbody tr').index($tr) + 1;
-		$tr.remove();
-		if (i > $('table tbody tr').length) i = $('table tbody tr').length;
+		window.setTimeout(function() { setVal('#rowList', n); }, 2);
+	});
+	on(body, 'click', '.delRow', function() {
+		if ($$('table tbody tr').length == 1) return;
+		var tr = document.querySelector('table tbody tr.sel');
+		var i = $$('table tbody tr').indexOf(tr) + 1;
+		if (tr) tr.remove();
+		if (i > $$('table tbody tr').length) i = $$('table tbody tr').length;
 
 		updateSelects();
 		refreshTable();
-		window.setTimeout(function() { $('.rowList').val(i).change(); }, 1);
-	}).on('click', '.toRaw', function(e) {
-		var n = headers.indexOf($('#headersList').val()), t = "";
-		$('table tbody tr').each(function() {
-			t += $('td:eq('+n+')', this).text() + "\n";
+		window.setTimeout(function() { setVal('.rowList', i); }, 1);
+	});
+	on(body, 'click', '.toRaw', function(e) {
+		var n = headers.indexOf(document.querySelector('#headersList').value), t = "";
+		$$('table tbody tr').forEach(function(tr) {
+			var td = eq(tr.children, n);
+			t += ((td) ? td.textContent : "") + "\n";
 		});
-		$('#raw').val(t.trim()+((e.shiftKey)?"\n":""));
-	}).on('click', '.fromRaw', function() {
-		var n = headers.indexOf($('#headersList').val());
-		var lines = $('#raw').val().trim().split("\n");
+		document.querySelector('#raw').value = t.trim()+((e.shiftKey)?"\n":"");
+	});
+	on(body, 'click', '.fromRaw', function() {
+		var n = headers.indexOf(document.querySelector('#headersList').value);
+		var lines = document.querySelector('#raw').value.trim().split("\n");
 
-		if (formulaE[n]) $('table thead tr.formula td [type="checkbox"]:eq('+n+')').click();
+		if (formulaE[n]) eq($$('table thead tr.formula td [type="checkbox"]'), n)?.click();
 
-		var $tr = $('<tr></tr>');
-		if (lines.length > $('tbody tr').length) {
-			for (var i = 0; i < formulaE.length; i++) {
-				var x = $('<td></td>').attr('contenteditable', (!formulaE[i])?"plaintext-only":"false");
-				$tr.append(x);
-			}
-		}
-		while (lines.length > $('tbody tr').length) {
-			$('table tbody').append($tr.clone());
+		var tr = (lines.length > $$('tbody tr').length) ? emptyRow() : elem('tr');
+		while (lines.length > $$('tbody tr').length) {
+			document.querySelector('table tbody').append(tr.cloneNode(true));
 		}
 
 		window.setTimeout(function() {
 			updateSelects();
-			$('.rowList').val(lines.lenght).change();
-			$('.headersList').val(headers[n]);
+			setVal('.rowList', lines.lenght);
+			document.querySelector('.headersList').value = headers[n];
 		}, 1);
 
-		$('table tbody tr').each(function(i) {
-			$('td:eq('+n+')', this).text(lines[i].trim());
+		$$('table tbody tr').forEach(function(tr, i) {
+			var td = eq(tr.children, n);
+			if (td) td.textContent = lines[i].trim();
 		});
 
 		refreshTable();
-	}).on('click', '.save', function(e) {
+	});
+	on(body, 'click', '.save', function(e) {
 		var o = { g: [], c: [] };
-		$.each($('#globalVars [data-name]').toArray(), function() {
-			var $this = $(this);
+		$$('#globalVars [data-name]').forEach(function(g) {
 			o.g.push({
-				n: $this.data('name'),
-				v: $this.text().trim()
+				n: g.dataset.name,
+				v: g.textContent.trim()
 			});
 		});
 
-		$.each($('table thead tr.label th').toArray(), function(i) {
-			var c = $('table thead tr.formula td:eq('+i+') [type="checkbox"]')[0].checked;
+		$$('table thead tr.label th').forEach(function(th, i) {
+			var td = eq($$('table thead tr.formula td'), i);
+			var c = td.querySelector('[type="checkbox"]').checked;
 			o.c.push({
-				n: $(this).text().trim(),
+				n: th.textContent.trim(),
 				c: (c) ? 1 : 0,
-				f: $('table thead tr.formula td:eq('+i+') i').text().trim(),
-				r: (c) ? [] : $.map($('table tbody tr').toArray(), function(e) {
-					return $('td:eq('+i+')', e).text().trim();
+				f: td.querySelector('i').textContent.trim(),
+				r: (c) ? [] : $$('table tbody tr').map(function(tr) {
+					var cell = eq(tr.children, i);
+					return (cell) ? cell.textContent.trim() : "";
 				})
 			});
 		});
 
-		$('#raw').val(JSON.stringify(o, undefined, ((e.shiftKey)?2:undefined)));
-	}).on('click', '.load', function() {
+		document.querySelector('#raw').value = JSON.stringify(o, undefined, ((e.shiftKey)?2:undefined));
+	});
+	on(body, 'click', '.load', function() {
 		var o = { g: [], c: [] }, r = 1;
 		try {
-			$.extend(o, JSON.parse($('#raw').val()));
+			Object.assign(o, JSON.parse(document.querySelector('#raw').value));
 		}
 		catch (e) {
 			alert("not valid");
 			return;
 		}
 
-		$('#globalVars').empty().append($.map(o.g, function (e) {
-			return $('<div></div>').attr('contenteditable', "plaintext-only").attr('data-name', e.n).text(e.v);
+		document.querySelector('#globalVars').replaceChildren(...o.g.map(function (e) {
+			return elem('div', { contenteditable: "plaintext-only", 'data-name': e.n }, e.v);
 		}));
 
-		$('table thead tr.label, table thead tr.formula').empty();
-		$.each(o.c, function (i, e) {
-			$('table thead tr.label').append(
-				$('<th></th>')
-				.attr('contenteditable', "plaintext-only")
-				.text(e.n)
-			);
-			var x;
-			$('table thead tr.formula').append(
-				$('<td></td>')
-				.append(x = $('<input />').attr('type', 'checkbox'))
-				.append($('<i></i>').attr('contenteditable', "false").text(e.f))
-			);
-			if (e.c) x.click();
+		var label = document.querySelector('table thead tr.label');
+		var formula = document.querySelector('table thead tr.formula');
+		label.replaceChildren();
+		formula.replaceChildren();
+		o.c.forEach(function (e) {
+			label.append(elem('th', { contenteditable: "plaintext-only" }, e.n));
+			var td = formulaCell();
+			td.querySelector('i').textContent = e.f ?? "";
+			formula.append(td);
+			if (e.c) td.querySelector('input').click();
 			r = (e.r.length > r) ? e.r.length : r;
 		});
 
-		$('table tbody').empty();
+		var tb = document.querySelector('table tbody');
+		tb.replaceChildren();
 		for ( var i = 0; i < r; i++) {
-			$('table tbody').append(
-				$('<tr></tr>').append(
-					$.map(o.c, function (e) {
-						return $('<td></td>').attr('contenteditable', (!e.e)?"plaintext-only":"false").text(e.r[i]);
-					})
-				)
-			);
+			var tr = elem('tr');
+			tr.append(...o.c.map(function (e) {
+				return elem('td', { contenteditable: (!e.e)?"plaintext-only":"false" }, e.r[i]);
+			}));
+			tb.append(tr);
 		}
 
-		$('table thead tr.label, table thead th:last-child').blur();
+		blur(document.querySelector('table thead th:last-child'));
 
 		updateSelects();
 		refreshTable();
-	}).on('click', '.copy', function() {
-		navigator.clipboard.writeText($('#raw').val());
-	}).on('click', '.paste', function() {
-		navigator.clipboard.readText().then(text => $('#raw').val(text));
+	});
+	on(body, 'click', '.copy', function() {
+		navigator.clipboard.writeText(document.querySelector('#raw').value);
+	});
+	on(body, 'click', '.paste', function() {
+		navigator.clipboard.readText().then(text => document.querySelector('#raw').value = text);
 	});
 
-	$('table thead tr th:last-child').blur();
+	blur(document.querySelector('table thead tr th:last-child'));
 
-	if (location.protocol != "https:") $(".copy, .paste").hide();
+	if (location.protocol != "https:") $$(".copy, .paste").forEach(function(e) { e.style.display = 'none'; });
 
 
 	function updateSelects() {
-		var gl = $('.globalVarList').html('');
-		$.each($('#globalVars [data-name]').toArray(), function() {
-			gl.append($('<option></option>').text($(this).data('name')));
-		});
-		gl.val($('#globalVars [data-name]:last-child').data('name')).change();
+		var gl = document.querySelector('.globalVarList');
+		gl.replaceChildren(...$$('#globalVars [data-name]').map(function(g) {
+			return elem('option', {}, g.dataset.name);
+		}));
+		var last = document.querySelector('#globalVars [data-name]:last-child');
+		setVal('.globalVarList', (last) ? last.dataset.name : "");
 
-		var hl = $('.headersList').html('');
-		$.each(headers, function() {
-			hl.append($('<option></option>').text(this)).change();
-		});
-		hl.val(headers[headers.length-1]);
+		var hl = document.querySelector('.headersList');
+		hl.replaceChildren(...headers.map(function(h) {
+			return elem('option', {}, h);
+		}));
+		hl.value = headers[headers.length-1];
 
-		var rl = $('.rowList').html('');
-		$.each($('table tbody tr').toArray(), function(i) {
-			rl.append($('<option></option>').text(i + 1));
-		});
-		rl.val($('table tbody tr').length).change();
+		var rl = document.querySelector('.rowList');
+		rl.replaceChildren(...$$('table tbody tr').map(function(tr, i) {
+			return elem('option', {}, i + 1);
+		}));
+		setVal('.rowList', $$('table tbody tr').length);
 	}
 
 	function refreshTable() {
-		var formulaC = $('table thead tr.formula td [type="checkbox"]').toArray();
-		formulaE = $.map(formulaC, function(e) {
+		formulaE = $$('table thead tr.formula td [type="checkbox"]').map(function(e) {
 			return e.checked;
 		});
-		var formulaI = $('table thead tr.formula td i').toArray();
-		var formulas = $.map(formulaI, function(e, i) {
+		var formulas = $$('table thead tr.formula td i').map(function(e, i) {
 			if (!formulaE[i]) return '';
 			var sec = "f_";// + Math.random().toString(36).substr(2, 5) + "_";
 			var f = function() {};
-			var func = "f = function(y, x) { return "+parseFormular($(e).text().trim(), sec)+"; };";
+			var func = "f = function(y, x) { return "+parseFormular(e.textContent.trim(), sec)+"; };";
 			eval(func);
 			return f.bind({}, formulaFunctions);
 		});
 
 		//do the magic
-		$('table tbody tr').each(function(j, f) {
+		$$('table tbody tr').forEach(function(tr, j) {
 			var val = [];
-			$('td', this).each(function(i, e) {
-				var $this = $(this);
+			Array.from(tr.children).forEach(function(td, i) {
 				val['!'] = j + 1;
-				if (formulaE[i]) $this.text(formulas[i](val).toString().trim());
-				val.push($this.text());
+				if (formulaE[i]) td.textContent = formulas[i](val).toString().trim();
+				val.push(td.textContent);
 			});
 		});
 	}
@@ -408,7 +451,8 @@ $(function() {
 				func += '"+'+t[i][1]+'+"';
 			}
 			else if (t[i][0] == STATE_VARGLO) {//global var
-				func += $('[data-name="'+t[i][1].trim()+'"]').text();
+				var g = document.querySelector('[data-name="'+t[i][1].trim()+'"]');
+				func += (g) ? g.textContent : "";
 			}
 			else if (t[i][0] == STATE_VARLOC) {//local var
 				var q = headers.indexOf(t[i][1].trim());
