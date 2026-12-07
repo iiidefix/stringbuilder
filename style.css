@@ -1,3 +1,20 @@
+:root {
+	color-scheme: light dark;
+	--border: #eee;
+	--edit-border: #aaa;
+	--edit-bg: #eee;
+	--focus-border: #000;
+	--focus-bg: #aaa;
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--border: #444;
+		--edit-border: #777;
+		--edit-bg: #2b2b2b;
+		--focus-border: #fff;
+		--focus-bg: #555;
+	}
+}
 body {
 	margin: 10px auto;
 	padding: 0 5px
@@ -28,7 +45,7 @@ table {
 	font-family: monospace;
 }
 th, td {
-	border: 1px solid #eee;
+	border: 1px solid var(--border);
 	border-radius: 3px;
 	padding: 1px 3px;
 }
@@ -46,9 +63,9 @@ tbody td:first-child:before {
 	width: 30px;
 	margin-top: -2px;
 	margin-left: -44px;
-	border: 1px solid #eee;
+	border: 1px solid var(--border);
 	padding: 1px 3px;
-	background-color: white;
+	background-color: Canvas;
 	text-align: right;
 	border-radius: 3px;
 }
@@ -71,10 +88,10 @@ div[contenteditable=plaintext-only],
  th[contenteditable=plaintext-only],
  td[contenteditable=plaintext-only],
   i[contenteditable=plaintext-only] {
-	border: 1px dashed #aaa;
+	border: 1px dashed var(--edit-border);
 	border-radius: 0.3em;
 	padding: 1px 3px;
-	background-color: #eee;
+	background-color: var(--edit-bg);
 	font-family: monospace;
 }
 div[contenteditable=plaintext-only]:focus,
@@ -82,8 +99,8 @@ div[contenteditable=plaintext-only]:focus,
  td[contenteditable=plaintext-only]:focus,
   i[contenteditable=plaintext-only]:focus {
 	outline: 0;
-	border: 1px solid #000;
-	background-color: #aaa;
+	border: 1px solid var(--focus-border);
+	background-color: var(--focus-bg);
 }
 i[contenteditable=plaintext-only] {
 	display: inline-block;
@@ -95,7 +112,7 @@ i[contenteditable=false] {
 
 #documentation {
 	margin-top: 50px;
-	border-top: 2px solid #eee;
+	border-top: 2px solid var(--border);
 	padding-top: 30px;
 }
 #documentation h1 {
@@ -129,7 +146,7 @@ dl dd + dt {
 	margin-top: 20px;
 }
 code {
-	border: 1px solid #eee;
+	border: 1px solid var(--border);
 	border-radius: 3px;
 	padding: 0 3px 1px;
 }
