@@ -225,13 +225,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
 		window.setTimeout(function() {
 			updateSelects();
-			setVal('.rowList', lines.lenght);
+			setVal('.rowList', lines.length);
 			document.querySelector('.headersList').value = headers[n];
 		}, 1);
 
 		$$('table tbody tr').forEach(function(tr, i) {
 			var td = eq(tr.children, n);
-			if (td) td.textContent = lines[i].trim();
+			if (td) td.textContent = (lines[i] || "").trim();
 		});
 
 		refreshTable();
@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', function() {
 		for ( var i = 0; i < r; i++) {
 			var tr = elem('tr');
 			tr.append(...o.c.map(function (e) {
-				return elem('td', { contenteditable: (!e.e)?"plaintext-only":"false" }, e.r[i]);
+				return elem('td', { contenteditable: (!e.c)?"plaintext-only":"false" }, e.r[i]);
 			}));
 			tb.append(tr);
 		}
